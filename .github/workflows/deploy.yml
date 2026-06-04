@@ -30,16 +30,19 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build (static export)
-        run: npm run build
-        env:
-          # Next.js static export reads NEXT_PUBLIC_REGISTRY_URL to embed
-          # the live registry URL into demo-site install snippets.
-          NEXT_PUBLIC_REGISTRY_URL: ${{ steps.pages.outputs.base_url }}
-
+      # Must run BEFORE Build — the build step reads steps.pages.outputs.base_url
+      # to set basePath/assetPrefix (project-site URLs like
+      # /vitality-v6-rehearsal/_next/... instead of /_next/...).
       - name: Configure GitHub Pages
         id: pages
         uses: actions/configure-pages@v5
+
+      - name: Build (static export)
+        run: npm run build
+        env:
+          # next.config.ts derives basePath + assetPrefix from this var, and
+          # code-extractor.ts embeds it into install snippets in the demo.
+          NEXT_PUBLIC_REGISTRY_URL: ${{ steps.pages.outputs.base_url }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
